@@ -1726,14 +1726,19 @@
           if (appleIcon) appleIcon.href = pngUrl;
 
           const manifest = {
+            id: "./",
             name: "LiquidScan",
             short_name: "LiquidScan",
+            description: "Scanner de produits hors-ligne au design Liquid Glass.",
             start_url: "./",
             scope: "./",
             display: "standalone",
+            orientation: "any",
             background_color: "#070b14",
             theme_color: "#070b14",
+            categories: ["utilities", "shopping"],
             icons: [
+              { src: pngUrl, sizes: "192x192", type: "image/png", purpose: "any" },
               { src: pngUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
             ]
           };
@@ -1741,6 +1746,20 @@
           const manifestUrl = URL.createObjectURL(blob);
           const manifestLink = document.getElementById("pwa-manifest-link");
           if (manifestLink) manifestLink.href = manifestUrl;
+
+          // Enregistrement d'un Service Worker minimal en mémoire pour aider Edge/Chromium à proposer l'installation
+          if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+            const swCode = `
+              self.addEventListener("install", (e) => self.skipWaiting());
+              self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+              self.addEventListener("fetch", (e) => {
+                e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+              });
+            `;
+            const swBlob = new Blob([swCode], { type: "application/javascript" });
+            const swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl, { scope: "./" }).catch(() => {});
+          }
         };
         img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgMarkup);
       } catch (e) {}
